@@ -63,15 +63,16 @@ Goose's `ui` through ngfx ([docs/api.md](docs/api.md#ngfx_ui)).
 ## Status
 
 Version 0.5.0: the API may still change. Built and tested on macOS 26 with Metal 4 (M1
-Pro) at the Goose pin below: the API check, every test, and every sample pass, run in
-the compiler and built. iOS 26 runs on an iPhone 13 mini (A15), in Draughts; iPadOS
-builds the same and is untried. Windows with Vulkan passed at v0.3.0 and is not yet run
-at v0.4.0 or this release, which change how ngfx gets its window and presents. On Linux,
+Pro) at Goose v2026.4 and NoGraphicsAPI's earlier `ngfx` branch, not yet at the pins
+below: the API check, every test, and every sample pass, run in the compiler and built.
+iOS 26 runs on an iPhone 13 mini (A15), in Draughts; iPadOS builds the same and is
+untried. On Windows with Vulkan (RTX 4090), at the pins below on 2026-12-08, the API
+check, every test, and every sample pass, also under the validation layer. On Linux,
 ngfx presents on Wayland, or on X11 where there is none (`open`'s display and kind), and
 needs a GPU whose Vulkan driver has `VK_EXT_descriptor_heap` (Mesa RADV 26.2 or later, or
-NVIDIA's): every test and sample passes on an RX 6800 (RADV, Mesa 26.2.4), and the
-samples present in a window under GNOME 50, on Wayland and through XWayland
-([docs/development.md](docs/development.md#linux)).
+NVIDIA's): at the earlier pins every test and sample passed on an RX 6800 (RADV, Mesa
+26.2.4), and the samples presented in a window under GNOME 50, on Wayland and through
+XWayland ([docs/development.md](docs/development.md#linux)).
 
 ## Layout
 
@@ -155,7 +156,20 @@ cd samples; & $env:GOOSE mini_minecraft.goose
 | What | Pin | Why |
 |---|---|---|
 | Goose | `aardappel/goose` `v2026.6` (`052dc6f`, 2026-12-07): the compiler tested with | The language, the package system, and the runtime ABI change often |
-| NoGraphicsAPI | `kaitk/NoGraphicsAPI` `ngfx`, `98225fb`: `sebbbi/NoGraphicsAPI` `0400414` with ASTC 6 × 6, `DeviceDesc::vsync`, and presenting on Linux added | Its API is young and changes without notice; the fork holds what ngfx needs before upstream has it |
+| NoGraphicsAPI | `kaitk/NoGraphicsAPI` `ngfx-petafab`, `1ef5e4b`: `sebbbi/NoGraphicsAPI` `petafab` (`ee7545d`, 2026-12-07) with the changes below | Its API is young and changes without notice; the fork holds what ngfx needs before upstream has it |
+
+What the fork adds to upstream, each a branch of its own
+([design](docs/design.md#what-it-is)):
+
+| Branch | What | Why |
+|---|---|---|
+| `astc-6x6` | ASTC 6 × 6 formats | The block size Draughts' photographs use; upstream has 4 × 4 only |
+| `msaa` | 4x multisampling: sample counts on textures and pipelines, transient targets (memoryless on Metal), and a pass's resolve | Upstream has no multisampling; `TextureDesc.samples` and `PassDesc.resolve` need it |
+| `below-26` | Builds below macOS and iOS 26, where `create_device` fails | A program can fall back to another renderer on older systems; upstream needs 26 to build |
+| `metal-root-hint` | No `__builtin_assume` on a Metal root's address (upstream pull request 23) | With it Apple's compiler shades every sample of a multisampled pipeline |
+
+Upstream's `petafab` now has what the fork's `vsync-option` and `linux-presentation`
+added, as `DeviceDesc::vsync` with `set_swapchain_vsync`, and `LinuxWindow`.
 
 Move a pin in its own commit, with the test results that still hold
 ([docs/development.md](docs/development.md#move-the-pins)).

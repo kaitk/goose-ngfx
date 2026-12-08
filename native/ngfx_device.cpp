@@ -151,7 +151,9 @@ bool create_screen(int w, int h)
         s->goose = {.kind = NGFX_TEXTURE_2D, .format = NGFX_BGRA8, .usage = NGFX_COLOR_TARGET, .width = w, .height = h,
                     .depth = 1, .mips = 1};
         release_stand_in();
-        set_drawable_extent(g.device, {.x = uint32(w), .y = uint32(h)});
+#if defined(__linux__)
+        g.linux_window.extent = {.x = uint32(w), .y = uint32(h)};
+#endif
     }
     else if (!replace_texture(g.screen, {.kind = NGFX_TEXTURE_2D, .format = NGFX_RGBA8,
                                          .usage = NGFX_SAMPLED | NGFX_COLOR_TARGET, .width = w, .height = h,
@@ -213,13 +215,14 @@ struct OldFrameMemory
 GpuCpuRange<byte> frame_allocate(uint64 size)
 {
     const uint32 i = g.slot;
-    GpuCpuRange<byte> r = g.frame_data[i]->allocate(size);
+    // Each at a root's alignment, so that any of them can be a draw's root.
+    GpuCpuRange<byte> r = g.frame_data[i]->allocate_root(size);
     if (r.size) return r;
     // Outgrown: twice the memory, or room for this, whichever is more. What
     // the frame already holds stays where it is, given back once the frame
     // has finished on the GPU, and the frames after start in the new memory.
     uint64 grown = g.frame_heaps[i].range.size * 2;
-    while (grown < size + BumpAllocator::alignment) grown *= 2;
+    while (grown < size + g.root_alignment) grown *= 2;
     const GpuHeap heap = create_gpu_heap(g.device, grown, MemoryType::cpu_visible);
     if (!heap.owner) return {};
     defer_release([](void* p) {
@@ -229,8 +232,8 @@ GpuCpuRange<byte> frame_allocate(uint64 size)
         delete old;
     }, new OldFrameMemory{g.frame_heaps[i], g.frame_data[i]});
     g.frame_heaps[i] = heap;
-    g.frame_data[i] = new BumpAllocator(heap.range);
-    return g.frame_data[i]->allocate(size);
+    g.frame_data[i] = new BumpAllocator(heap.range, g.root_alignment);
+    return g.frame_data[i]->allocate_root(size);
 }
 
 RenderView* screen_view()
@@ -388,6 +391,17 @@ bool ngfx_gpu_on_main_thread(void) { return std::this_thread::get_id() == main_t
 
 bool ngfx_gpu_in_pass(void) { return g.in_pass; }
 
+bool ngfx_gpu_set_vsync(bool on)
+{
+    if (!g.windowed) return false;
+    // The swapchain changes only while no image of it is acquired.
+    if (g.drawable) return ngfx_misuse("set_vsync() after this frame drew into the screen: call it before, or after present()");
+    wait_idle(g.device);
+    return set_swapchain_vsync(g.device, on) == Error::none;
+}
+
+int64_t ngfx_gpu_root_alignment(void) { return int64_t(g.root_alignment); }
+
 const char* ngfx_gpu_driver(void)
 {
 #if defined(__APPLE__)
@@ -415,10 +429,24 @@ bool ngfx_gpu_open(void* layer, void* display, bool x11, int w, int h, bool vsyn
     g.bench = bench && !strcmp(bench, "1");
     // The window's image takes what a frame draws as it is, without sRGB
     // conversion, as gfx's swapchain does.
-    const DeviceInit init = create_device({.window = layer, .display = display,
-                                           .window_system = x11 ? WindowSystem::xlib : WindowSystem::wayland,
+    void* window = layer;
+#if defined(__linux__)
+    if (layer)
+    {
+        g.linux_window = {.display = display, .wayland_surface = x11 ? nullptr : layer,
+                          .x11_window = x11 ? (unsigned long)uintptr_t(layer) : 0ul,
+                          .extent = {.x = uint32(w < 1 ? 1 : w), .y = uint32(h < 1 ? 1 : h)}};
+        window = &g.linux_window;
+    }
+#else
+    (void)display;
+    (void)x11;
+#endif
+    const DeviceInit init = create_device({.window = window,
                                            .swapchain_format = layer ? Format::bgra8_unorm : Format::undefined,
-                                           .desired_swapchain_image_count = 3, .vsync = vsync,
+                                           // VSync on at first: off is a request, which
+                                           // set_swapchain_vsync below may refuse, as iOS does.
+                                           .vsync = true, .desired_swapchain_image_count = 3,
                                            // Timestamp storage only for GOOSE_NGFX_BENCH: every
                                            // command buffer reserves its queries in the driver's memory.
                                            .timestamp_query_count = g.bench ? 256u : 0u});
@@ -430,6 +458,8 @@ bool ngfx_gpu_open(void* layer, void* display, bool x11, int w, int h, bool vsyn
         return false;
     }
     g.device = init.device;
+    g.root_alignment = get_device_caps(g.device).root_alignment;
+    if (layer && !vsync) (void)set_swapchain_vsync(g.device, false);
     g.timeline.semaphore = create_timeline_semaphore(g.device);
     g.texture_descriptors = create_texture_descriptor_heap(g.device, texture_descriptors);
     g.sampler_descriptors = create_sampler_descriptor_heap(g.device, sampler_descriptors);
@@ -444,7 +474,7 @@ bool ngfx_gpu_open(void* layer, void* display, bool x11, int w, int h, bool vsyn
         if (!g.pools[i]) return ngfx_fail("creating a command pool");
         g.frame_heaps[i] = create_gpu_heap(g.device, frame_memory_start, MemoryType::cpu_visible);
         if (!g.frame_heaps[i].owner) return ngfx_fail("creating frame memory");
-        g.frame_data[i] = new BumpAllocator(g.frame_heaps[i].range);
+        g.frame_data[i] = new BumpAllocator(g.frame_heaps[i].range, g.root_alignment);
     }
     g.uploads = new UploadQueue(g.device, upload_capacity, 0, upload_batches);
     if (!g.uploads->valid()) return ngfx_fail("creating the upload queue");
@@ -452,6 +482,15 @@ bool ngfx_gpu_open(void* layer, void* display, bool x11, int w, int h, bool vsyn
     g.sampler_slots.capacity = sampler_descriptors;
     begin_frame_commands();
     begin_frame_stamps();
+#if !defined(__APPLE__)
+    // NoGraphicsAPI also drives a Vulkan device without VK_EXT_descriptor_heap,
+    // through descriptor buffers, which take its own shader packages, and ngfx's
+    // shaders are SPIR-V for descriptor heaps: a device that can't make the
+    // layer's own pipeline from them is no device for ngfx.
+    if (!ngfx_mip_pipeline().id)
+        return ngfx_fail("no NoGraphicsAPI device: the GPU's Vulkan driver has no VK_EXT_descriptor_heap, "
+                         "which ngfx's SPIR-V needs");
+#endif
     return create_screen(w, h);
 }
 

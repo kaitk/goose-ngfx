@@ -130,12 +130,6 @@ uint8_t ngfx_open(uint64_t window, int64_t width, int64_t height, int64_t flags,
     /* For the benchmarks (bench/run_bench.py), as the flag. */
     const char *no_vsync = getenv("GOOSE_NGFX_NO_VSYNC");
     if (no_vsync && atoi(no_vsync)) flags |= NGFX_NO_VSYNC;
-#if defined(__APPLE__)
-    /* NoGraphicsAPI leaves the layer's displaySyncEnabled alone; on Vulkan it
-       fixes FIFO. */
-    if (layer && (flags & NGFX_NO_VSYNC))
-        ((void (*)(void *, SEL, bool))objc_msgSend)(layer, sel_registerName("setDisplaySyncEnabled:"), false);
-#endif
     ngfx.error[0] = 0;
     ngfx.open = true;
     ngfx.windowed = layer != NULL;
@@ -199,6 +193,12 @@ void ngfx_resize(int64_t width, int64_t height) {
     ngfx_gpu_resize((int)width, (int)height);
 }
 
+uint8_t ngfx_set_vsync(uint8_t on) {
+    if (!ngfx_need_device("set_vsync")) return 0;
+    if (ngfx_gpu_in_pass()) return ngfx_misuse("set_vsync() inside a pass: end the pass first");
+    return ngfx_gpu_set_vsync(on != 0);
+}
+
 void ngfx_flush(void) {
     if (!ngfx_need_device("flush")) return;
     if (ngfx_gpu_in_pass()) {
@@ -218,6 +218,8 @@ void ngfx_screen_size(ngfx_int2 *out) {
 int64_t ngfx_frame_count(void) { return ngfx.frames; }
 
 int64_t ngfx_open_count(void) { return ngfx_opens; }
+
+int64_t ngfx_root_alignment(void) { return ngfx_gpu_root_alignment(); }
 
 /* --- images ------------------------------------------------------------------ */
 

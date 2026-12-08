@@ -272,6 +272,12 @@ struct State
 {
     Device* device = nullptr;
     bool windowed = false;
+#if defined(__linux__)
+    // The window the device presents into; on Wayland its extent is the
+    // swapchain's, which the device reads from here.
+    LinuxWindow linux_window{};
+#endif
+    uint64 root_alignment = 16;     // DeviceCaps::root_alignment: of a draw's or dispatch's root
     TimelinePoint timeline{};       // value: the latest submission's
 
     CommandPool* pools[frames_in_flight] = {};

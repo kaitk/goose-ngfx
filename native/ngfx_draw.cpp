@@ -167,6 +167,15 @@ bool indirect_arguments(const char* what, uint64 arguments, int64_t count, int64
     return true;
 }
 
+// A root a draw or dispatch can't take: at an address not aligned to the
+// device's root alignment (DeviceCaps::root_alignment, root_alignment()).
+void misaligned_root(const char* what, uint64_t root)
+{
+    if (root % g.root_alignment)
+        ngfx_misuse("%s: a root at %#llx is not aligned to the device's %llu bytes (root_alignment())", what,
+                    (unsigned long long)root, (unsigned long long)g.root_alignment);
+}
+
 // The bound compute pipeline, for a dispatch between passes.
 ComputeSlot* compute_for_dispatch(const char* what, uint64_t root)
 {
@@ -181,7 +190,7 @@ ComputeSlot* compute_for_dispatch(const char* what, uint64_t root)
         if (!g.compute) ngfx_misuse("%s with no compute pipeline bound", what);
         return nullptr;
     }
-    if (root % 16) ngfx_misuse("%s: a root at %#llx is not 16-byte aligned", what, (unsigned long long)root);
+    misaligned_root(what, root);
     return c;
 }
 
@@ -588,7 +597,7 @@ void ngfx_scissor(int64_t x, int64_t y, int64_t w, int64_t h)
 void ngfx_draw(uint64_t root, int64_t vertices, int64_t instances, int64_t first_vertex, int64_t first_instance)
 {
     if (!ngfx_need_open("draw") || !bind_for_draw("draw")) return;
-    if (root % 16) ngfx_misuse("draw: a root at %#llx is not 16-byte aligned", (unsigned long long)root);
+    misaligned_root("draw", root);
     if (vertices <= 0 || instances <= 0) return;
     draw(g.commands, reinterpret_cast<const void*>(uintptr_t(root)), uint32(vertices), uint32(instances),
          uint32(first_vertex), uint32(first_instance));
@@ -598,7 +607,7 @@ void ngfx_draw_indexed(uint64_t root, uint64_t indices, int64_t indices_size, in
                        int64_t instances, int64_t first_index, int64_t vertex_offset, int64_t first_instance)
 {
     if (!ngfx_need_open("draw_indexed") || !bind_for_draw("draw_indexed")) return;
-    if (root % 16) ngfx_misuse("draw_indexed: a root at %#llx is not 16-byte aligned", (unsigned long long)root);
+    misaligned_root("draw_indexed", root);
     // A buffer's range of 0 has been reported already.
     if (!indices || !check_indices("draw_indexed", indices, index_size)) return;
     if (count <= 0 || instances <= 0) return;
@@ -617,7 +626,7 @@ void ngfx_draw_indexed(uint64_t root, uint64_t indices, int64_t indices_size, in
 void ngfx_draw_indirect(uint64_t root, uint64_t arguments, int64_t count, int64_t stride)
 {
     if (!ngfx_need_open("draw_indirect") || !bind_for_draw("draw_indirect")) return;
-    if (root % 16) ngfx_misuse("draw_indirect: a root at %#llx is not 16-byte aligned", (unsigned long long)root);
+    misaligned_root("draw_indirect", root);
     GpuRange args;
     if (!indirect_arguments("draw_indirect", arguments, count, stride, 16, &args) || !count) return;
     draw_indirect(g.commands, reinterpret_cast<const void*>(uintptr_t(root)), args, uint32(count), uint32(stride));
@@ -627,7 +636,7 @@ void ngfx_draw_indexed_indirect(uint64_t root, uint64_t indices, int64_t indices
                                 uint64_t arguments, int64_t count, int64_t stride)
 {
     if (!ngfx_need_open("draw_indexed_indirect") || !bind_for_draw("draw_indexed_indirect")) return;
-    if (root % 16) ngfx_misuse("draw_indexed_indirect: a root at %#llx is not 16-byte aligned", (unsigned long long)root);
+    misaligned_root("draw_indexed_indirect", root);
     if (!indices || !check_indices("draw_indexed_indirect", indices, index_size)) return;
     GpuRange args;
     if (!indirect_arguments("draw_indexed_indirect", arguments, count, stride, 20, &args) || !count) return;

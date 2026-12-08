@@ -333,6 +333,18 @@ fn present() -> bool {
 // screen's size already.
 extern fn resize(width: i64, height: i64) = "ngfx_resize";
 fn resize(size: int2) { resize(size.x, size.y); }
+// Presents waiting for the display (on), or as soon as a frame is done (off),
+// from the next frame on; NO_VSYNC is open()'s off. Call it outside a pass and
+// before the frame's first pass into the screen. Waits for the GPU. False,
+// changing nothing, headless or where the window can't: iOS presents only
+// with VSync; Vulkan turns it off only where the surface presents
+// immediately, or by mailbox on Wayland.
+extern fn set_vsync_raw(on: bool) -> bool = "ngfx_set_vsync";
+fn set_vsync(on: bool) -> bool {
+    let done = set_vsync_raw(on);
+    check();
+    done
+}
 // Submits everything drawn so far and waits until the GPU has done it.
 extern fn flush_raw() = "ngfx_flush";
 fn flush() {
@@ -361,6 +373,11 @@ extern fn frame_count() -> i64 = "ngfx_frame_count";
 // How many times ngfx has been opened in this process: handles made before it
 // last changed were released by close().
 extern fn open_count() -> i64 = "ngfx_open_count";
+// What the address of a draw's or dispatch's root is a multiple of, for the
+// device open: 16 on Metal, and on Vulkan up to the GPU's uniform-buffer
+// offset alignment (64 on NVIDIA's). frame_data() and root() keep to it; a
+// root in a program's own buffer must too.
+extern fn root_alignment() -> i64 = "ngfx_root_alignment";
 
 // --- buffers and this frame's data ---------------------------------------------
 
@@ -404,8 +421,9 @@ fn read_buffer<T>(b: Buffer, out: T[>..]&, count: i64) -> bool {
     ok
 }
 
-// `data` copied into this frame's memory, and its GPU address, 16-byte
-// aligned. It lives until the GPU has finished the frame.
+// `data` copied into this frame's memory, and its GPU address, aligned for a
+// root (root_alignment(), 16 bytes or more). It lives until the GPU has
+// finished the frame.
 extern fn frame_data(data: const u8[:]) -> u64 = "ngfx_frame_data";
 // The same, with its size: indices that live one frame, for draw_indexed.
 fn frame_range(data: const u8[:]) -> Range { Range { address: frame_data(data), size: data.len } }

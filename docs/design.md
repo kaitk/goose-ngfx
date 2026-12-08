@@ -17,7 +17,10 @@ The submodule is a fork, `kaitk/NoGraphicsAPI`, for what ngfx needs that NoGraph
 lacks (2026-11-11). Each change is a branch of its own on upstream's `main`, small and
 general, so it can be offered upstream as a pull request; the fork's `ngfx` branch is the
 upstream commit ngfx pins with every such change merged, and the submodule follows it.
-`main` mirrors upstream. The first change is ASTC 6 × 6 (`astc-6x6`), the block size
+`main` mirrors upstream. Since 2026-12-08 the submodule follows `ngfx-petafab` instead:
+upstream's `petafab` branch, not yet merged into its `main`, with the changes upstream
+still lacks applied on top, and those it now has (VSync off, presenting on Linux)
+dropped. The [README](../README.md#pins) lists what the fork carries. The first change is ASTC 6 × 6 (`astc-6x6`), the block size
 Draughts' photographs use. A change ngfx can make in its own layer stays there; the fork
 is for what only NoGraphicsAPI can do.
 Its pull request upstream, `astc-6x6` to `sebbbi/NoGraphicsAPI`, is the maintainer's to

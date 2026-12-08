@@ -57,6 +57,13 @@ bool ngfx_gpu_resize(int w, int h);
 bool ngfx_gpu_in_pass(void);
 /* Submits what has been recorded and waits for the GPU to finish it. */
 void ngfx_gpu_finish(void);
+/* Presents waiting for the display, or not, from the next frame on; false,
+   changing nothing, headless or where the window can't (iOS presents only
+   with VSync, Vulkan off only where the surface presents immediately, or by
+   mailbox on Wayland). */
+bool ngfx_gpu_set_vsync(bool on);
+/* What a root's address is a multiple of (DeviceCaps::root_alignment). */
+int64_t ngfx_gpu_root_alignment(void);
 /* "metal" or "vulkan". */
 const char *ngfx_gpu_driver(void);
 void ngfx_gpu_screen_size(int *w, int *h);

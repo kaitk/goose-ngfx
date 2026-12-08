@@ -105,11 +105,13 @@ typedef struct {
     X(uint8_t, ngfx_present, (void)) \
     X(void, ngfx_resize, (int64_t width, int64_t height)) \
     X(void, ngfx_flush, (void)) \
+    X(uint8_t, ngfx_set_vsync, (uint8_t on)) \
     X(void, ngfx_screen_size, (ngfx_int2 *out)) \
     X(ngfx_texture, ngfx_screen, (void)) \
     X(ngfx_texture, ngfx_screen_depth, (void)) \
     X(int64_t, ngfx_frame_count, (void)) \
     X(int64_t, ngfx_open_count, (void)) \
+    X(int64_t, ngfx_root_alignment, (void)) \
     /* Buffers: GPU memory with an address, and this frame's data. */ \
     X(ngfx_buffer, ngfx_create_buffer, (int64_t size, ngfx_bytes data)) \
     X(uint8_t, ngfx_update_buffer, (ngfx_buffer b, int64_t offset, ngfx_bytes data)) \

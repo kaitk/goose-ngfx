@@ -78,7 +78,7 @@ git clone --recursive https://github.com/kaitk/goose-ngfx.git
 ```
 
 or `git submodule update --init` in an existing clone. The submodule is NoGraphicsAPI,
-from the `kaitk/NoGraphicsAPI` fork's `ngfx` branch; Goose fetches it too when it
+from the `kaitk/NoGraphicsAPI` fork's `ngfx-petafab` branch; Goose fetches it too when it
 fetches the package from git.
 
 The Goose compiler isn't a submodule: a package fetched with its submodules would carry a

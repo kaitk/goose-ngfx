@@ -37,7 +37,10 @@ with `goose file.goose` or builds with `goose build file.goose`
   usually with `root(value)` or `frame_data(bytes)` in this frame's memory. A root is laid
   out as a constant buffer: its size a multiple of 16 bytes, a `float4` or matrix on a
   16-byte boundary and a `float2` on 8, with the padding spelled out on both sides
-  (NoGraphicsAPI's `docs/slang.md`; a literal fills it with `..`). The shader
+  (NoGraphicsAPI's `docs/slang.md`; a literal fills it with `..`). Its address is a
+  multiple of `root_alignment()`: 16 on Metal, and on Vulkan the GPU's uniform-buffer
+  offset alignment where that is more. `root` and `frame_data` keep to it; a root in a
+  program's own buffer must too. The shader
   reads buffers through GPU addresses (`address(b)`), and textures and samplers through
   descriptor indices (`index(t)`, `storage_index(t, mip)`).
 - **Pipelines are made for the formats of the passes they draw in**, at their first draw
@@ -104,7 +107,9 @@ gfx::close();
 
 `WINDOW_ONLY` is in `kaitk/goose_gfx`'s `main`, proposed to Goose's gfx. Any other
 source of a native window does as well. The flag `NO_VSYNC` presents without waiting
-for the display, for benchmarks.
+for the display, for benchmarks, and `set_vsync(on)` turns that on or off between
+frames; both are requests, which iOS and a Vulkan surface that can't present at once
+refuse.
 
 ## Shaders
 

@@ -1,8 +1,9 @@
 // Frames with the ngfx module, headless: present() ends a frame and starts the
 // next, showing nothing with no window, forced or not; resize() replaces the
 // screen at the new size, keeping its handle, and leaves it alone at the same
-// size; the screen draws in the frames after; and a frame's memory grows
-// past its start within the frame.
+// size; the screen draws in the frames after; a frame's memory grows past
+// its start within the frame, each part at a root's alignment; and VSync
+// can't be set headless.
 import std;
 import vec;
 import os;
@@ -41,6 +42,12 @@ fn main() {
     for i in addresses.len { distinct = distinct && addresses[i] != 0; }
     for i in 1..addresses.len { distinct = distinct && addresses[i] != addresses[i - 1]; }
     print("frame memory grown within a frame: ", distinct);
+    let align = ngfx::root_alignment();
+    var aligned = align >= 16 && (align & (align - 1)) == 0;
+    let small: u8[3] = [1, 2, 3];
+    for i in 3 { aligned = aligned && (ngfx::frame_data(small) % (align as u64)) == 0; }
+    for i in addresses.len { aligned = aligned && (addresses[i] % (align as u64)) == 0; }
+    print("frame data at a root's alignment: ", aligned, "; vsync set headless ", ngfx::set_vsync(false));
     for i in 5 { ngfx::present(); }
     // A frame that records nothing after frames that did gives back the driver's
     // memory for recording, and the upload queue's once more than its staging went
