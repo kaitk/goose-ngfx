@@ -103,7 +103,7 @@ and CMake (`brew install cmake`), on Apple silicon:
 
 ```sh
 git clone https://github.com/aardappel/goose.git
-git -C goose checkout v2026.4
+git -C goose checkout v2026.6
 cmake -S goose -B goose/build -DCMAKE_BUILD_TYPE=Release
 cmake --build goose/build -j
 export GOOSE=$PWD/goose/build/goose
@@ -125,7 +125,7 @@ VS 2026, which puts the Build Tools' CMake on `PATH`:
 
 ```powershell
 git clone https://github.com/aardappel/goose.git
-git -C goose checkout v2026.4
+git -C goose checkout v2026.6
 cmake -S goose -B goose\build -G "Visual Studio 18 2026"
 cmake --build goose\build --config Release
 $env:GOOSE = "$PWD\goose\build\Release\goose.exe"
@@ -154,7 +154,7 @@ cd samples; & $env:GOOSE mini_minecraft.goose
 
 | What | Pin | Why |
 |---|---|---|
-| Goose | `aardappel/goose` `v2026.4` (`6c1fbc7`, 2026-11-05): the compiler tested with | The language, the package system, and the runtime ABI change often |
+| Goose | `aardappel/goose` `v2026.6` (`052dc6f`, 2026-12-07): the compiler tested with | The language, the package system, and the runtime ABI change often |
 | NoGraphicsAPI | `kaitk/NoGraphicsAPI` `ngfx`, `98225fb`: `sebbbi/NoGraphicsAPI` `0400414` with ASTC 6 × 6, `DeviceDesc::vsync`, and presenting on Linux added | Its API is young and changes without notice; the fork holds what ngfx needs before upstream has it |
 
 Move a pin in its own commit, with the test results that still hold

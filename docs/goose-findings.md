@@ -3,7 +3,9 @@
 What Goose lacks for a library like this one, as of the pin. Each entry has a minimal
 case, the Goose commit it was found on, the workaround used here, and whether it has
 been reported upstream. None of the open ones blocks this repository. Every entry was
-checked again at the pin, `v2026.4` (`6c1fbc7`), on 2026-11-11.
+checked again at `v2026.4` (`6c1fbc7`) on 2026-11-11, and the feature request at the
+pin, `v2026.6` (`052dc6f`), on 2026-12-08; the Fedora GCC bug wants a Linux machine to
+check again.
 
 The entries come in two parts: [bugs](#bugs), where Goose does something wrong or other
 than its spec says, then [feature requests](#feature-requests), for what it lacks. What
@@ -53,7 +55,7 @@ Workaround: `--cc clang` (`clang-21.1.8-d8e5c55a`), for `goose build` and
 ### Shaders in an outside language compile at run time
 
 Found on `bab8b6f`. Status: open; planned upstream as build steps, a tool a package runs
-while the program compiles, not built on `v2026.4` ([Goose package design, §11](https://github.com/aardappel/goose/blob/v2026.4/docs/design/packages.md#11-deferred-and-open))
+while the program compiles, not built on `v2026.6` ([Goose package design, §11](https://github.com/aardappel/goose/blob/v2026.6/docs/design/packages.md#11-deferred-and-open))
 
 `embed_shader` compiles GLSL into the program while Goose compiles it, with Goose's
 built-in SPIR-V compiler. Nothing lets a package do the same for another language.
