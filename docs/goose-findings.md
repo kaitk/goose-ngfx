@@ -3,9 +3,10 @@
 What Goose lacks for a library like this one, as of the pin. Each entry has a minimal
 case, the Goose commit it was found on, the workaround used here, and whether it has
 been reported upstream. None of the open ones blocks this repository. Every entry was
-checked again at `v2026.4` (`6c1fbc7`) on 2026-11-11, and the feature request at the
-pin, `v2026.6` (`052dc6f`), on 2026-12-08; the Fedora GCC bug wants a Linux machine to
-check again.
+checked again at `v2026.4` (`6c1fbc7`) on 2026-11-11, and at the pin, `v2026.6`
+(`052dc6f`): the feature request on 2026-12-08, and the Fedora GCC bug on 2026-12-20,
+with a stand-in `gcc` that prints Fedora's banner (`goose toolchain` still says `gcc
+15.3.1-1)`).
 
 The entries come in two parts: [bugs](#bugs), where Goose does something wrong or other
 than its spec says, then [feature requests](#feature-requests), for what it lacks. What
